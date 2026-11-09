@@ -26,6 +26,16 @@ test('notes merge suggestions, open tasks and a failing plan check in essay orde
   assert.equal(collectNotes({ suggestions: [], tasks: [], contexts: { source: '', revision: '' }, planCheck: { key: 'plan', name: 'x', state: 'pass', detail: '', show: '' } }, paragraphs).length, 0);
 });
 
+test('no card for a retired Paragraph check task or a task whose paragraph is gone', () => {
+  const notes = collectNotes({
+    suggestions: [],
+    tasks: [task({ id: 'rev', kind: 'revision', quote: '' }), task({ id: 'gone', quote: '"not in the essay"', paragraph: 'Deleted paragraph.' }), task({ id: 'ok' })],
+    contexts: { source: 'ctx', revision: 'ctx' },
+    planCheck: null,
+  }, paragraphs);
+  assert.deepEqual(notes.map((n) => n.id), ['ok']);
+});
+
 test('review goes biggest first: priority, then the cost of the category, then essay order', () => {
   const notes = collectNotes({ suggestions: [suggestion('g', 'Grammar', 0, 1), suggestion('c', 'Clarity', 0, 2), suggestion('s', 'Structure', 2, 40), suggestion('e', 'Use of evidence', 1, 20)], tasks: [], contexts: { source: '', revision: '' }, planCheck: null }, paragraphs);
   assert.deepEqual(reviewOrder(notes).map((n) => n.id), ['s', 'e', 'c', 'g']);

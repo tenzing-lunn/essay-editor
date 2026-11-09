@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { addBook, listBooks, readSections, removeBook, renameBook } from "./book-store.ts";
 import type { BookMeta } from "./book-store";
 import { extractFileText } from "./file-text.ts";
+import { relabelPdfSections } from "./pdf-text.ts";
 import { chunkSections, indexPassages } from "./sources.ts";
 import type { Passage, PassageIndex, Section } from "./sources";
 
@@ -67,7 +68,10 @@ async function passages(): Promise<Passage[]> {
     let chunks = chunkCache.get(book.id);
     if (chunks?.key !== key) {
       let cached = sectionCache.get(book.id);
-      if (cached?.chars !== book.chars) sectionCache.set(book.id, cached = { chars: book.chars, sections: await readSections(book.id) });
+      if (cached?.chars !== book.chars) {
+        const sections = await readSections(book.id);
+        sectionCache.set(book.id, cached = { chars: book.chars, sections: book.kind === "pdf" ? relabelPdfSections(sections) : sections });
+      }
       chunkCache.set(book.id, chunks = { key, passages: chunkSections(book.id, book.title, cached.sections) });
     }
     out.push(...chunks.passages);

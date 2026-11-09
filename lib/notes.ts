@@ -40,9 +40,12 @@ export function collectNotes({ suggestions, tasks, contexts, planCheck }: { sugg
     text: s.note, replacement: s.replacement, priority: priorityOf(s.category), position: s.position,
   }));
   for (const task of tasks) {
-    if (task.status !== "open") continue;
+    // "revision" tasks came from the retired Paragraph tab and carry no quote to point at; a task whose paragraph is gone
+    // has nothing left in the essay to attach to. Neither gets a card that connects to nothing.
+    if (task.status !== "open" || task.kind === "revision") continue;
     const paragraphId = anchorTask(task, paragraphs, contexts[task.kind]);
-    const offset = paragraphId === undefined ? Number.POSITIVE_INFINITY : at[paragraphId] + Math.max(0, task.quote ? paragraphs[paragraphId].indexOf(task.quote) : 0);
+    if (paragraphId === undefined) continue;
+    const offset = at[paragraphId] + Math.max(0, task.quote ? paragraphs[paragraphId].indexOf(task.quote) : 0);
     notes.push({ id: task.id, origin: task.kind, paragraphId, quote: task.quote || undefined, category: task.kind === "source" ? "Use of evidence" : undefined, text: task.task, why: task.reason, priority: task.priority, position: offset });
   }
   if (planCheck?.state === "fail") notes.push({ id: `plan:${planCheck.key}`, origin: "plan", category: "Structure", text: planCheck.detail || planCheck.name, priority: "high", position: Number.POSITIVE_INFINITY });
